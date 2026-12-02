@@ -19,6 +19,7 @@ import { backupRouter, startBackups } from './backup';
 import { conversationMediaRouter } from './media';
 import { listingsRouter } from './listings';
 import { bookingsRouter, startBookingReminders } from './bookings';
+import { startWaitingReminders } from './nudges';
 import { qrRedirectRouter, reviewQrRouter } from './reviewQr';
 import { handleSearchConsoleCallback, seoRouter } from './seo';
 import { all, db, type Connection } from './db';
@@ -136,6 +137,7 @@ startScheduledPosts();
 startReviewRequests();
 startBackups();
 startBookingReminders();
+startWaitingReminders();
 
 const port = Number(process.env.PORT) || 3000;
 const server = app.listen(port, () => console.log(`ChatBird running on http://localhost:${port}`));

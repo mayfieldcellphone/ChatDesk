@@ -9,6 +9,7 @@ const OUTCOMES: Record<string, string> = {
   transferred: 'put through to you',
   answered: 'questions answered',
   voicemail: 'sent to voicemail',
+  hung_up: 'caller hung up',
 };
 
 export function callSummary(call: Pick<Call, 'status' | 'has_voicemail' | 'duration' | 'ai_handled' | 'ai_outcome'>) {

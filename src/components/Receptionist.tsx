@@ -13,6 +13,8 @@ interface Settings {
   priceMaxAgeDays: number;
   disclosure: string;
   address: string;
+  hangupTextEnabled: boolean;
+  hangupText: string;
 }
 
 interface Price {
@@ -145,6 +147,24 @@ export default function ReceptionistSection() {
               <label className={label} htmlFor="rdisc">AI disclosure, said first on every AI-answered call</label>
               <input id="rdisc" className={input} maxLength={200} placeholder="Leave empty to turn it off" value={form.disclosure} onChange={(e) => setForm({ ...form, disclosure: e.target.value })} />
               <p className="mt-1 text-xs text-slate-500">Tells callers up front that an AI may handle the call. Empty turns it off.</p>
+            </div>
+            <div className="sm:col-span-2">
+              <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                <input type="checkbox" checked={form.hangupTextEnabled} onChange={(e) => setForm({ ...form, hangupTextEnabled: e.target.checked })} />
+                Text callers who hang up on the AI
+              </label>
+              <textarea
+                className={`${input} mt-2`}
+                rows={2}
+                maxLength={320}
+                disabled={!form.hangupTextEnabled}
+                value={form.hangupText}
+                onChange={(e) => setForm({ ...form, hangupText: e.target.value })}
+                aria-label="Text for callers who hang up"
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                Many people hang up when an AI answers. They get this text (mobiles only, at most once an hour), the conversation is tagged Call back, and you get a notification. Not sent if they said goodbye, booked, left a message or were put through.
+              </p>
             </div>
             <div className="sm:col-span-2">
               <label className={label} htmlFor="raddr">Shop address</label>

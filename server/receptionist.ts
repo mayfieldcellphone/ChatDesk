@@ -18,7 +18,7 @@ import { DAYS, isOpen, localDateIn, localTime, parseHours } from './hours';
 import { onInboundMessage } from './inbound';
 import { fillBookingReply } from './leads';
 import { createAppointment, parseWhen } from './bookings';
-import { sendToCustomer } from './outbound';
+import { replyChannels, sendToCustomer } from './outbound';
 import { rateLimit } from './rateLimit';
 import { publicUrl, sendSms, twiml } from './twilio';
 import { publish } from './events';
@@ -201,7 +201,7 @@ What you can do:
 - Answer questions using ONLY the notes and FAQs below and the tools. Never invent prices, repair times, stock, warranty terms or promises. If you don't know, say a technician will call them back, take their name and best number, and call take_message.
 - Bookings: collect their name, mobile number (the one they're calling from is fine if they say so), the device and model, what's wrong, and the day and time they'd like. Check that day and time against the opening hours; if the shop is closed then, suggest the nearest open time. Read the details back, then call create_booking, and tell them the team will text to confirm the time.
 - Messages and call-backs: take their name, the best number, and the message, then call take_message. Set urgent if they say it's urgent.
-- Put them through with transfer_to_human when they ask for a person, are upset, or you can't help after two tries. For an urgent repair outside opening hours, offer to put them through (urgent_after_hours true). Say something like "Sure, I'll put you through now" in the same turn.
+- Put them through with transfer_to_human as soon as they ask for a person, staff, the owner or "a real person": no questions first, not even their name. Also offer it if they seem unsure about talking to an AI (they keep saying hello, ask if you're a robot, or go quiet), are upset, or you can't help after two tries. For an urgent repair outside opening hours, offer to put them through (urgent_after_hours true). Say something like "Sure, I'll put you through now" in the same turn.
 - When they're finished, say goodbye and call end_call.
 - Never take card or payment details over the phone.
 
@@ -369,9 +369,15 @@ async function runTurn(session: Session, onText: (delta: string) => void, signal
 
 // ---------- Live calls ----------
 
-function finishCall(session: Session, call: Call, startedAt: number) {
+// Last words that mean the caller was simply done, so hanging up isn't a lost customer.
+const GOODBYE = /\b(bye|thanks|thank you|cheers|ta|that's all|that's it|see you|no worries|all good)\b[.! ]*$/i;
+
+function finishCall(session: Session, call: Call, startedAt: number, callerHungUp = false) {
   if (!session.conversation) return;
-  const outcome = session.outcome ?? 'answered';
+  const lastWords = [...session.transcript].reverse().find((l) => l.startsWith('Caller: '))?.slice(8) ?? '';
+  // Hung up without a booking, message or transfer, and not after saying goodbye: someone to call back.
+  const lost = callerHungUp && !session.outcome && !GOODBYE.test(lastWords.trim());
+  const outcome = lost ? 'hung_up' : session.outcome ?? 'answered';
   const seconds = Math.round((Date.now() - startedAt) / 1000);
   run('UPDATE calls SET ai_handled = 1, ai_outcome = ?, status = ?, duration = ? WHERE id = ?', outcome, 'answered', seconds, call.id);
   refreshCallMessage({ ...call, ai_handled: 1, ai_outcome: outcome, status: 'answered', duration: seconds });
@@ -387,12 +393,26 @@ function finishCall(session: Session, call: Call, startedAt: number) {
   if (latest) publish(`biz:${session.business.id}`, { type: 'message', conversationId: conversation.id, message: { ...latest, author_name: null } });
   const who = session.contact?.name || session.callerNumber || 'A caller';
   const heard = session.transcript.filter((l) => l.startsWith('Caller: ')).map((l) => l.slice(8)).join(' ');
+  if (lost) followUpHangUp(session).catch((err) => console.error('Hang-up follow-up failed:', err));
   pushToBusiness(session.business.id, {
-    title: `🤖 ${callSummary({ status: 'answered', has_voicemail: 0, duration: seconds, ai_handled: 1, ai_outcome: outcome })} · ${who}`,
-    body: (heard || 'Tap to read the call transcript.').slice(0, 200),
+    title: lost ? `📞 ${who} hung up on the AI receptionist · call them back` : `🤖 ${callSummary({ status: 'answered', has_voicemail: 0, duration: seconds, ai_handled: 1, ai_outcome: outcome })} · ${who}`,
+    body: (heard || (lost ? 'They didn’t say anything before hanging up.' : 'Tap to read the call transcript.')).slice(0, 200),
     url: `/?business=${session.business.id}&conversation=${conversation.id}`,
     tag: `conv-${conversation.id}`,
   }).catch((err) => console.error('Push failed:', err));
+}
+
+/** A caller who hung up on the AI: tag the conversation for a call-back and text them (once an hour at most). */
+async function followUpHangUp(session: Session) {
+  const { business, conversation, contact } = session;
+  if (!conversation) return;
+  tagConversation(business.id, conversation.id, { name: 'Call back', color: '#dc2626' });
+  if (!business.receptionist_hangup_text_enabled || !contact || contact.opted_out_at) return;
+  const fresh = get<Conversation & { last_missed_text_at: string | null }>('SELECT * FROM conversations WHERE id = ?', conversation.id)!;
+  if (fresh.last_missed_text_at && Date.now() - Date.parse(fresh.last_missed_text_at) < 60 * 60 * 1000) return;
+  if (!replyChannels(business, fresh, contact).includes('sms')) return;
+  run('UPDATE conversations SET last_missed_text_at = ? WHERE id = ?', now(), conversation.id);
+  await sendToCustomer(business, fresh, 'sms', business.receptionist_hangup_text.replace(/\{business\}/gi, business.name), { automated: true });
 }
 
 function handleRelay(ws: WebSocket, call: Call) {
@@ -524,7 +544,8 @@ function handleRelay(ws: WebSocket, call: Call) {
   ws.on('close', () => {
     clearTimeout(limit);
     current?.abort();
-    finishCall(session, call, startedAt);
+    // Twilio closes the socket when the caller hangs up; if the AI hadn't ended the call, they did.
+    finishCall(session, call, startedAt, !finished);
   });
 }
 
@@ -566,6 +587,8 @@ const settingsOf = (b: Business) => ({
   priceMaxAgeDays: b.price_max_age_days,
   disclosure: b.receptionist_disclosure,
   address: b.address,
+  hangupTextEnabled: Boolean(b.receptionist_hangup_text_enabled),
+  hangupText: b.receptionist_hangup_text,
 });
 
 receptionistRouter.get('/', (req, res) => {
@@ -615,6 +638,10 @@ receptionistRouter.patch('/settings', (req, res) => {
   const rules = b.pricingRules === undefined ? business.pricing_rules : text(b.pricingRules, 2000);
   const disclosure = b.disclosure === undefined ? business.receptionist_disclosure : text(b.disclosure, 200);
   const address = b.address === undefined ? business.address : text(b.address, 200);
+  const hangupText = b.hangupText === undefined ? business.receptionist_hangup_text : text(b.hangupText, 320);
+  if (!hangupText) return res.status(400).json({ error: 'The text for callers who hang up needs some words' });
+  const hangupOn = b.hangupTextEnabled === undefined ? business.receptionist_hangup_text_enabled : b.hangupTextEnabled ? 1 : 0;
+  run('UPDATE businesses SET receptionist_hangup_text = ?, receptionist_hangup_text_enabled = ? WHERE id = ?', hangupText, hangupOn, business.id);
   run(
     `UPDATE businesses SET receptionist_mode = ?, receptionist_greeting = ?, receptionist_voice = ?, receptionist_handoff_number = ?,
        receptionist_urgent_number = ?, receptionist_notes = ?, pricing_mode = ?, pricing_rules = ?, price_max_age_days = ?,

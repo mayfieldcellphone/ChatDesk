@@ -172,7 +172,10 @@ voiceRouter.post('/relay-done', (req, res) => {
       twiml`<Dial timeout="${TRANSFER_RING_SECONDS}" answerOnBridge="true" callerId="${business.sms_number ?? ''}" action="${publicUrl()}/api/voice/transfer-done"><Number>${to}</Number></Dial>`,
     );
   }
-  if (!handoff.action) console.error(`Receptionist session for ${business.name} ended without a handoff (${params.ErrorCode || 'no error code'}); taking a voicemail`);
+  // No handoff and the call already over means the caller hung up: normal, nothing to log.
+  if (!handoff.action && params.CallStatus !== 'completed') {
+    console.error(`Receptionist session for ${business.name} ended without a handoff (${params.ErrorCode || 'no error code'}); taking a voicemail`);
+  }
   sendTwiml(res, voicemailTwiml(business));
 });
 
@@ -281,7 +284,7 @@ async function sendMissedCallText(business: Business, conversation: Conversation
   if (!business.missed_call_text_enabled) return;
   if (conversation.last_missed_text_at && Date.now() - Date.parse(conversation.last_missed_text_at) < MISSED_TEXT_REPEAT_MS) return;
   const contact = get<Contact>('SELECT * FROM contacts WHERE id = ?', conversation.contact_id)!;
-  if (!replyChannels(business, conversation, contact).includes('sms')) return;
+  if (contact.opted_out_at || !replyChannels(business, conversation, contact).includes('sms')) return;
 
   run('UPDATE conversations SET last_missed_text_at = ? WHERE id = ?', now(), conversation.id);
   await sendToCustomer(business, conversation, 'sms', business.missed_call_text, { automated: true });

@@ -4,7 +4,7 @@ The one place to see where ChatBird is up to. Keep it short and current: update 
 every working session (Claude does this when asked, see CLAUDE.md). The printable folder version is
 made from the same information.
 
-Last updated: 19 Nov 2026
+Last updated: 2 Dec 2026
 
 ## Where things stand
 
@@ -59,7 +59,18 @@ Last updated: 19 Nov 2026
   Search Console: use the verified URL-prefix property `https://mayfieldphonerepair.com.au/` (the Domain
   property isn't verified; ChatBird skips it).
 
-## On the work branch, not yet on main (19 Nov 2026)
+## On the work branch, not yet on main (19 Nov – 2 Dec 2026)
+
+- **Callers who hang up on the AI receptionist** (Nov report: 227 of 307 calls went to the AI, and
+  many people hang up on an AI): the call shows "caller hung up", the conversation is tagged Call back,
+  you get a notification, and they get a text ("Sorry we didn't get to help… reply here or we'll call
+  you back"; on/off and wording in AI receptionist settings). Not sent after goodbye, booking, message
+  or transfer, or to landlines, opted-out customers, or twice in an hour.
+- **Easier to reach a person:** the default greeting now ends "If you'd rather talk to the team, just
+  say so", and the AI puts them through straight away without questions.
+- **Waiting reminders:** a notification when a customer's message has waited 2 hours for a reply
+  (opening hours only; "ok"/"thanks" don't count). Nov report: 23 of 144 messages (16%) were never answered.
+- **Report script:** deploy/report.cjs (counts only). Server logs no longer call a hang-up an error.
 
 - **Landline callers:** Text is no longer offered for landline numbers (they can't get SMS); the
   conversation says to call back or add their mobile. Missed-call texts and other automatic texts
@@ -136,6 +147,7 @@ Add-ons: extra location A$39, 1,000 texts A$90, receptionist minutes A$0.25.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2 Dec 2026 | Text callers who hang up on the AI (on by default) | Many customers won't talk to an AI; a text keeps them instead of losing them |
 | 18 Nov 2026 | Every AI receptionist call is marked unread and notified | The owner must see what the AI told callers |
 | 16 Nov 2026 | Search Console has its own read-only sign-in | Adding a scope to the Business Profile sign-in could break reviews if Google refused it |
 | 16 Nov 2026 | Website schema added by the chat widget is off by default | Some sites already have their own; the owner chooses |

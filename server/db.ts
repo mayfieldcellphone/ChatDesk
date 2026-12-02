@@ -317,7 +317,7 @@ db.exec(`
 
 // AI phone receptionist (receptionist.ts). Off until switched on; numbers are the owner's to enter.
 addColumn('businesses', 'receptionist_mode', "TEXT NOT NULL DEFAULT 'off'");
-addColumn('businesses', 'receptionist_greeting', "TEXT NOT NULL DEFAULT 'Hi, thanks for calling {business}. I''m the virtual assistant. How can I help?'");
+addColumn('businesses', 'receptionist_greeting', "TEXT NOT NULL DEFAULT 'Hi, thanks for calling {business}. I''m the virtual assistant. How can I help? If you''d rather talk to the team, just say so.'");
 addColumn('businesses', 'receptionist_voice', "TEXT NOT NULL DEFAULT 'en-AU-Neural2-C'");
 addColumn('businesses', 'receptionist_handoff_number', 'TEXT');
 addColumn('businesses', 'receptionist_urgent_number', 'TEXT');
@@ -559,6 +559,8 @@ export interface Business {
   special_hours: string;
   call_whisper: number;
   seo_schema_inject: number;
+  receptionist_hangup_text_enabled: number;
+  receptionist_hangup_text: string;
   seo_business_type: string;
   address: string;
   pricing_mode: 'off' | 'from' | 'exact';
@@ -874,6 +876,22 @@ run(
 addColumn('conversations', 'assistant_paused', 'INTEGER NOT NULL DEFAULT 0');
 // Staff replies used to pause the assistant for 30 minutes (2); now only the 🤖 button pauses it.
 run('UPDATE conversations SET assistant_paused = 0 WHERE assistant_paused = 2');
+
+// ---------- AI receptionist: callers who hang up, and unanswered messages ----------
+// A caller who hangs up on the AI (without a booking, message or transfer) gets a text back, and the
+// conversation is tagged for a call-back.
+addColumn('businesses', 'receptionist_hangup_text_enabled', 'INTEGER NOT NULL DEFAULT 1');
+addColumn(
+  'businesses',
+  'receptionist_hangup_text',
+  "TEXT NOT NULL DEFAULT 'Hi, thanks for calling {business}! Sorry we didn''t get to help on the phone. Reply here with what you need, or we''ll call you back shortly.'",
+);
+// Callers who'd rather talk to a person are told up front how to get one (only if the greeting is still the original).
+run(
+  "UPDATE businesses SET receptionist_greeting = 'Hi, thanks for calling {business}. I''m the virtual assistant. How can I help? If you''d rather talk to the team, just say so.' WHERE receptionist_greeting = 'Hi, thanks for calling {business}. I''m the virtual assistant. How can I help?'",
+);
+// When the team was last reminded about a customer message still waiting for a reply (nudges.ts).
+addColumn('conversations', 'waiting_nudged_at', 'TEXT');
 
 // ---------- SEO (seo.ts) ----------
 db.exec(`
