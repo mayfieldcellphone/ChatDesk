@@ -8,7 +8,7 @@ Last updated: 8 Dec 2026
 
 ## Where things stand
 
-- **ChatBird v1.4** runs Mayfield Phone Repair (Birdeye cancelled). v1.0 = commit `2d023d1`; v1.1 (who's calling, bookings with reminders) merged to `main` on 14 Nov 2026; v1.2 (SEO page) on 16 Nov 2026; v1.3 (AI receptionist fixes) on 18 Nov 2026; v1.4 (hang-up follow-ups, waiting reminders, landlines) on 2 Dec 2026.
+- **ChatBird v1.5** runs Mayfield Phone Repair (Birdeye cancelled). v1.0 = commit `2d023d1`; v1.1 (who's calling, bookings with reminders) merged to `main` on 14 Nov 2026; v1.2 (SEO page) on 16 Nov 2026; v1.3 (AI receptionist fixes) on 18 Nov 2026; v1.4 (hang-up follow-ups, waiting reminders, landlines) on 2 Dec 2026; v1.5 (after-hours appointments) on 8 Dec 2026.
 - **Branches:** `main` is the tested version Mayfield runs. New work happens on other branches and only reaches `main` when the owner says “merge”.
 - **Live server:** Hostinger VPS, folder `/opt/chatdesk`, address https://chatdesk.31-97-66-240.sslip.io
 - **Mayfield stays on v1.0** while ChatBird is made into a product. Only update it after a new
@@ -59,7 +59,7 @@ Last updated: 8 Dec 2026
   Search Console: use the verified URL-prefix property `https://mayfieldphonerepair.com.au/` (the Domain
   property isn't verified; ChatBird skips it).
 
-## On the work branch, not yet on main (8 Dec 2026)
+## Added in v1.5 (8 Dec 2026, on main)
 
 - **After-hours appointments** (approved 8 Dec 2026; Settings → After-hours appointments, off until
   turned on): outside opening hours, chat, texts and the AI receptionist offer repairs strictly by
