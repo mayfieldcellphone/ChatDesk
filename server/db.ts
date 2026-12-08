@@ -561,6 +561,10 @@ export interface Business {
   seo_schema_inject: number;
   receptionist_hangup_text_enabled: number;
   receptionist_hangup_text: string;
+  after_hours_appointments: number;
+  after_hours_greeting: string;
+  after_hours_confirmation: string;
+  after_hours_alternative: string;
   seo_business_type: string;
   address: string;
   pricing_mode: 'off' | 'from' | 'exact';
@@ -892,6 +896,12 @@ run(
 );
 // When the team was last reminded about a customer message still waiting for a reply (nudges.ts).
 addColumn('conversations', 'waiting_nudged_at', 'TEXT');
+
+// ---------- After-hours appointments (afterHours.ts) ----------
+addColumn('businesses', 'after_hours_appointments', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('businesses', 'after_hours_greeting', "TEXT NOT NULL DEFAULT 'Thanks for contacting {business}. We''re closed right now ({hours}). After-hours repairs are available strictly by appointment. Would you like to leave your details for a callback to arrange one?'");
+addColumn('businesses', 'after_hours_confirmation', "TEXT NOT NULL DEFAULT 'Thanks {name}. We''ll call you on {number} to confirm an appointment time and price. Please don''t come to the shop until your appointment is confirmed.'");
+addColumn('businesses', 'after_hours_alternative', "TEXT NOT NULL DEFAULT ''");
 
 // ---------- SEO (seo.ts) ----------
 db.exec(`

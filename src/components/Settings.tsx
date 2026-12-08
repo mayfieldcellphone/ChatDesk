@@ -1,3 +1,4 @@
+import AfterHoursSection from './AfterHours';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import WebsiteImport from './WebsiteImport';
 import { ColorChoices, TagPill } from './Tags';
@@ -85,6 +86,7 @@ export default function Settings(props: Props & { autoImport?: boolean }) {
           <TagsSection />
           <AiSection {...props} />
           <AssistantSection {...props} />
+          <AfterHoursSection />
           <FaqSection />
           <ReviewRepliesSection />
           <ReceptionistSection />

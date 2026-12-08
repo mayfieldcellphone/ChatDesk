@@ -1,4 +1,5 @@
 import { businessSchema } from './seo';
+import { afterHoursActive } from './afterHours';
 import { Router, type Request, type Response } from 'express';
 import crypto from 'node:crypto';
 import {
@@ -79,6 +80,8 @@ widgetRouter.get('/:key/config', (req, res) => {
     buttons: Boolean(business.widget_buttons),
     // Business details for Google (schema.org), added to the page when the owner turns it on (SEO page).
     schema: business.seo_schema_inject ? businessSchema(business.id) : null,
+    // Shown in place of the usual "we're away" line while the shop is closed (after-hours appointments).
+    awayText: afterHoursActive(business) ? 'After-hours repairs are strictly by appointment. Leave your details and we\'ll call you back to arrange one.' : null,
   });
 });
 

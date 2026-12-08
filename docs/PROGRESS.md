@@ -4,7 +4,7 @@ The one place to see where ChatBird is up to. Keep it short and current: update 
 every working session (Claude does this when asked, see CLAUDE.md). The printable folder version is
 made from the same information.
 
-Last updated: 2 Dec 2026
+Last updated: 8 Dec 2026
 
 ## Where things stand
 
@@ -58,6 +58,16 @@ Last updated: 2 Dec 2026
 - **Google Cloud is ready** (16 Nov 2026, project ChatDesk): both APIs on, `webmasters.readonly` scope added.
   Search Console: use the verified URL-prefix property `https://mayfieldphonerepair.com.au/` (the Domain
   property isn't verified; ChatBird skips it).
+
+## On the work branch, not yet on main (8 Dec 2026)
+
+- **After-hours appointments** (approved 8 Dec 2026; Settings → After-hours appointments, off until
+  turned on): outside opening hours, chat, texts and the AI receptionist offer repairs strictly by
+  appointment. Greeting and confirmation are sent word for word; the AI collects name, mobile, model,
+  problem, suburb, preferred time (photo if they can); the conversation is tagged
+  after-hours-appointment and Khalil is notified at once. No prices, no times promised, no walk-ins.
+  Callers get the confirmation by text with a request for a photo. Needs Office hours on; calls need
+  the AI receptionist on after hours.
 
 ## Added in v1.4 (2 Dec 2026, on main)
 
@@ -147,6 +157,7 @@ Add-ons: extra location A$39, 1,000 texts A$90, receptionist minutes A$0.25.
 
 | Date | Decision | Why |
 |---|---|---|
+| 8 Dec 2026 | After hours: repairs strictly by appointment, owner confirms by callback | No walk-ins or promised times after hours; greeting and confirmation are fixed text, not AI-written |
 | 2 Dec 2026 | Text callers who hang up on the AI (on by default) | Many customers won't talk to an AI; a text keeps them instead of losing them |
 | 18 Nov 2026 | Every AI receptionist call is marked unread and notified | The owner must see what the AI told callers |
 | 16 Nov 2026 | Search Console has its own read-only sign-in | Adding a scope to the Business Profile sign-in could break reviews if Google refused it |

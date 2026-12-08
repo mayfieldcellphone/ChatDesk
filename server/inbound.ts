@@ -5,6 +5,7 @@ import { emailTeam } from './notify';
 import { pushToBusiness } from './push';
 import { replyChannels, sendToCustomer } from './outbound';
 import { assistantTakesMessage } from './assistant';
+import { afterHoursActive, afterHoursGreeting } from './afterHours';
 
 const AWAY_REPEAT_MS = 12 * 60 * 60 * 1000;
 
@@ -31,6 +32,7 @@ export async function pushMessage(business: Business, conversation: Conversation
     message.kind === 'voicemail' ? `🎙️ Voicemail: ${message.body}`
     : message.kind === 'call' ? '📞 Missed call'
     : message.kind === 'quote' ? `📋 ${message.body.replace(/^Quote request\n/, 'Quote request: ').replace(/\n/g, ' · ')}`
+    : message.kind === 'callback' && message.body.startsWith('After-hours appointment request') ? `🌙 After-hours appointment · ${message.body.split('\n').slice(1, 5).join(' · ')}`
     : message.kind === 'callback' ? `📞 Call back request · ${message.body.split('\n').slice(1).join(' · ')}`
     : message.kind === 'booking' ? `📅 Booking · ${message.body.split('\n').slice(1).join(' · ')}`
     : message.kind === 'enquiry' ? `📨 ${message.body.split('\n').join(' · ')}`
@@ -55,5 +57,5 @@ async function sendAwayMessageIfClosed(business: Business, conversation: Convers
   if (!replyChannels(business, fresh, contact).includes(fresh.channel)) return;
   // Claim the slot before the network call so a burst of messages doesn't send several away messages.
   run('UPDATE conversations SET last_auto_reply_at = ? WHERE id = ?', now(), fresh.id);
-  await sendToCustomer(business, fresh, fresh.channel, business.away_message, { automated: true });
+  await sendToCustomer(business, fresh, fresh.channel, afterHoursActive(business) ? afterHoursGreeting(business) : business.away_message, { automated: true });
 }

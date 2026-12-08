@@ -10,6 +10,7 @@ const OUTCOMES: Record<string, string> = {
   answered: 'questions answered',
   voicemail: 'sent to voicemail',
   hung_up: 'caller hung up',
+  appointment: 'after-hours appointment request',
 };
 
 export function callSummary(call: Pick<Call, 'status' | 'has_voicemail' | 'duration' | 'ai_handled' | 'ai_outcome'>) {

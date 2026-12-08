@@ -534,7 +534,11 @@
     host.style.setProperty('--c', /^#[0-9a-f]{6}$/i.test(config.color) ? config.color : '#087565');
     root.querySelector('.head h2').textContent = config.name;
     root.querySelector('.head .greeting').textContent = config.greeting;
-    if (config.open === false) root.querySelector('.head .away').style.display = 'block';
+    if (config.open === false) {
+      var away = root.querySelector('.head .away');
+      if (config.awayText) away.textContent = config.awayText;
+      away.style.display = 'block';
+    }
     place(config);
     document.body.appendChild(host);
     addSchema(config.schema);

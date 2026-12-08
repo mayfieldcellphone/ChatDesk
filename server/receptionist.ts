@@ -24,6 +24,7 @@ import { publicUrl, sendSms, twiml } from './twilio';
 import { publish } from './events';
 import { pushToBusiness } from './push';
 import { callSummary } from './calls';
+import { afterHoursActive, afterHoursConfirmation, afterHoursGreeting, afterHoursRules, localNumber, saveAfterHoursRequest } from './afterHours';
 
 /**
  * The AI phone receptionist. Twilio ConversationRelay turns the caller's speech into text and our
@@ -63,7 +64,8 @@ export function relayTwiml(business: Business, callSid: string) {
 
 /** The disclosure (if any) and the greeting, as the caller hears them when the AI picks up. */
 export function spokenGreeting(business: Business) {
-  const greeting = business.receptionist_greeting.replace(/\{business\}/gi, business.name);
+  // After-hours appointments: closed, appointment only, callback offer (said with the hours in full words).
+  const greeting = afterHoursActive(business) ? afterHoursGreeting(business, true) : business.receptionist_greeting.replace(/\{business\}/gi, business.name);
   return [business.receptionist_disclosure.trim(), greeting].filter(Boolean).join(' ');
 }
 
@@ -158,6 +160,26 @@ const TOOLS: Anthropic.Tool[] = [
   { name: 'end_call', description: 'Hang up after saying goodbye, when the caller is done.', input_schema: { type: 'object', properties: { reason: { type: 'string' } } } },
 ];
 
+// After hours with appointments on: no bookings or prices, just a callback request with the details.
+const AFTER_HOURS_TOOL: Anthropic.Tool = {
+  name: 'after_hours_appointment',
+  description: 'Save an after-hours appointment request for the owner to call back and confirm. Use once you have their name, mobile, phone model and what is wrong (suburb and preferred time if they gave them).',
+  input_schema: {
+    type: 'object',
+    properties: {
+      name: { type: 'string' },
+      mobile: { type: 'string', description: 'Best number to call back; the number they are calling from unless they gave another' },
+      model: { type: 'string', description: 'Phone model, e.g. iPhone 13' },
+      issue: { type: 'string', description: 'What is wrong, in their words' },
+      suburb: { type: 'string' },
+      preferred_time: { type: 'string', description: 'When they would like the appointment, in their words' },
+    },
+    required: ['name', 'model', 'issue'],
+  },
+};
+const toolsFor = (business: Business) =>
+  afterHoursActive(business) ? [...TOOLS.filter((t) => t.name !== 'create_booking' && t.name !== 'get_price'), AFTER_HOURS_TOOL] : TOOLS;
+
 type Pending = { action: 'transfer'; to: string } | { action: 'hangup' } | { action: 'voicemail' };
 
 interface Session {
@@ -167,7 +189,7 @@ interface Session {
   callerNumber: string | null;
   messages: Anthropic.MessageParam[];
   transcript: string[];
-  outcome: 'booked' | 'message' | 'transferred' | 'answered' | 'voicemail' | null;
+  outcome: 'booked' | 'message' | 'transferred' | 'answered' | 'voicemail' | 'appointment' | null;
   pending: Pending | null;
   /** Test runs from Settings: nothing is saved or sent. */
   dryRun: boolean;
@@ -257,6 +279,22 @@ async function runTool(session: Session, name: string, input: Record<string, unk
       textCaller(session, mobile, confirm).catch((err) => console.error('Booking confirmation text failed:', err.message));
       return 'Booking saved and a confirmation text is on its way. Tell them the team will text to confirm the time.';
     }
+    case 'after_hours_appointment': {
+      const name = text(input.name, 100), model = text(input.model, 120), issue = text(input.issue, 300);
+      if (!name || !model || !issue) return 'Missing details: ask for whatever is missing first (name, phone model, what is wrong).';
+      const mobile = normalizePhone(text(input.mobile, 40)) ?? session.callerNumber ?? '';
+      const details = { name, mobile, model, issue, suburb: text(input.suburb, 120), preferredTime: text(input.preferred_time, 120) };
+      session.outcome = 'appointment';
+      session.actions.push(`After-hours appointment request: ${name}, ${model}, ${issue}${mobile ? `, ${mobile}` : ''}`);
+      const confirmation = afterHoursConfirmation(business, name, mobile ? spokenNumber(mobile) : 'your number');
+      if (session.dryRun || !session.conversation) return `Saved (test only). Say this to the caller, word for word: "${confirmation}" Then ask if there's anything else.`;
+      saveName(session, name);
+      saveAfterHoursRequest(business, session.conversation, details, { via: 'phone', photo: false });
+      // The same confirmation by text, asking for a photo of the damage (mobiles only).
+      const written = `${afterHoursConfirmation(business, name, mobile)} If you can, reply with a photo of the damage.`;
+      textCaller(session, mobile || null, written).catch((err) => console.error('After-hours confirmation text failed:', (err as Error).message));
+      return `Saved. Say this to the caller, word for word: "${confirmation}" Then tell them we've texted them and they can reply with a photo of the damage, and ask if there's anything else.`;
+    }
     case 'take_message': {
       const message = text(input.message, 1000);
       if (!message) return 'Ask what message they would like to leave.';
@@ -305,6 +343,9 @@ function saveName(session: Session, name: string) {
   session.contact.name = name;
 }
 
+/** Read digit by digit so the voice says "oh four one two…" rather than a large number. */
+const spokenNumber = (n: string) => localNumber(n).replace(/\d/g, (d) => (d === '0' ? 'oh ' : `${d} `)).replace(/\s+/g, ' ').trim();
+
 async function textCaller(session: Session, to: string | null, body: string) {
   const { business, conversation, contact } = session;
   if (!to || !business.sms_number || !conversation) return;
@@ -332,10 +373,10 @@ async function runTurn(session: Session, onText: (delta: string) => void, signal
         ...(fast ? { thinking: { type: 'disabled' as const } } : {}),
         output_config: { effort: 'low' },
         system: [
-          { type: 'text', text: systemPrompt(session.business), cache_control: { type: 'ephemeral' } },
+          { type: 'text', text: systemPrompt(session.business) + (afterHoursActive(session.business) ? `\n${afterHoursRules(session.business, 'phone')}` : ''), cache_control: { type: 'ephemeral' } },
           { type: 'text', text: contextNote(session) },
         ],
-        tools: TOOLS,
+        tools: toolsFor(session.business),
         messages: session.messages,
       },
       { signal, timeout: 20_000, maxRetries: 0 },
