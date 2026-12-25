@@ -65,6 +65,12 @@ Last updated: 25 Dec 2026
   Service no longer fails to connect because one shop is set up in the other ChatBird business; that
   shop is skipped and the rest connect.
 - **Report:** new Follow-ups section (hang-ups and follow-up rate, after-hours requests, reminders).
+- **Review QR codes for Google or Facebook:** each code goes to Google, Facebook, or a page where the
+  customer chooses (with counts of which they pick). Printed cards say which.
+- **Website check:** knows the ChatBird number and owner's mobile are correct; AI notes aren't treated
+  as rules for the website (it had suggested removing the SMS number and the prices).
+- **Website (repo gemini-website-, branch claude/seo-safe-fixes):** local H1, WhatsApp quote button,
+  live Google rating and real reviews from ChatBird instead of typed numbers and written testimonials.
 
 ## Added in v1.5 (8 Dec 2026, on main)
 

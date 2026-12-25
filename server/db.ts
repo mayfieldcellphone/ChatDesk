@@ -462,6 +462,10 @@ db.exec(`
 `);
 // Set when a review arrived soon after someone scanned that location's QR code.
 addColumn('reviews', 'via_qr', 'TEXT');
+// Where a QR code sends people: 'google', 'facebook', or 'choose' (a page with both buttons).
+addColumn('review_qr_codes', 'destination', "TEXT NOT NULL DEFAULT 'google'");
+// On a 'choose' code: which button they tapped ('google' / 'facebook'), null if they didn't.
+addColumn('review_qr_scans', 'platform', 'TEXT');
 db.exec(`
   -- Bookings with a date and time (bookings.ts): reminders, confirmations, arrived / no-show.
   CREATE TABLE IF NOT EXISTS appointments (

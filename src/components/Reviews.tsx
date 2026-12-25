@@ -629,11 +629,15 @@ interface QrCode {
   lastScan: string | null;
   reviews: number;
   working: boolean;
+  destination: 'google' | 'facebook' | 'choose';
+  toGoogle: number;
+  toFacebook: number;
 }
 
-/** Printable QR codes for the shop: each opens the Google review page and counts scans. */
+/** Printable QR codes for the shop: each opens the Google or Facebook review page (or lets them choose) and counts scans. */
 function ReviewQrCodes() {
-  const [data, setData] = useState<{ codes: QrCode[]; locations: { id: string; name: string }[] } | null>(null);
+  const [data, setData] = useState<{ codes: QrCode[]; locations: { id: string; name: string }[]; facebookConnected: boolean } | null>(null);
+  const [destination, setDestination] = useState<QrCode['destination']>('google');
   const [label, setLabel] = useState('Counter');
   const [locationId, setLocationId] = useState('');
   const [error, setError] = useState('');
@@ -653,7 +657,7 @@ function ReviewQrCodes() {
     e.preventDefault();
     setError('');
     try {
-      await api('/review-qr', { method: 'POST', body: { label, connectionId: locationId || null } });
+      await api('/review-qr', { method: 'POST', body: { label, connectionId: locationId || null, destination } });
       setLabel('');
       load();
     } catch (err) {
@@ -672,8 +676,8 @@ function ReviewQrCodes() {
       <div>
         <h2 className="font-semibold">QR codes for your shop</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Print one for the counter, receipts or the window. A scan opens your Google review page straight away; ChatBird counts the scans, and reviews that come in
-          soon after show “📱 via QR code”. Make a separate code for each spot to see which works best.
+          Print one for the counter, receipts or the window. A scan opens your Google or Facebook review page straight away, or a page where they choose; ChatBird
+          counts the scans, and Google reviews that come in soon after show “📱 via QR code”. Make a separate code for each spot to see which works best.
         </p>
       </div>
       {data.codes.length > 0 && (
@@ -684,13 +688,25 @@ function ReviewQrCodes() {
               <div className="min-w-0 flex-1 text-sm">
                 <div className="font-semibold">
                   {c.label}
+                  <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">
+                    {c.destination === 'facebook' ? 'Facebook' : c.destination === 'choose' ? 'Google or Facebook' : 'Google'}
+                  </span>
                   {where(c.connectionId) && data.locations.length > 1 && <span className="font-normal text-slate-500"> · {where(c.connectionId)}</span>}
                 </div>
                 <div className="text-slate-600">
                   {c.scans} scan{c.scans === 1 ? '' : 's'} ({c.scansThisMonth} this month) · {c.reviews} review{c.reviews === 1 ? '' : 's'} after a scan
                   {c.lastScan && <> · last {timeAgo(c.lastScan)}</>}
                 </div>
-                {!c.working && <div className="text-xs text-amber-700">No review link for this location: connect Google or add your review link above.</div>}
+                {c.destination === 'choose' && c.scans > 0 && (
+                  <div className="text-xs text-slate-500">
+                    Chose Google {c.toGoogle} · Facebook {c.toFacebook} · didn’t choose {c.scans - c.toGoogle - c.toFacebook}
+                  </div>
+                )}
+                {!c.working && (
+                  <div className="text-xs text-amber-700">
+                    {c.destination === 'google' ? 'No review link for this location: connect Google or add your review link above.' : 'Connect your Facebook Page on the Integrations page so this code works.'}
+                  </div>
+                )}
                 <div className="mt-2 flex flex-wrap gap-3 text-xs">
                   <a href={`/api/review-qr/${c.id}/print`} target="_blank" rel="noreferrer" className="font-semibold text-blue-600 hover:underline">
                     🖨 Print counter card
@@ -712,7 +728,7 @@ function ReviewQrCodes() {
       )}
       <form onSubmit={create} className="flex flex-wrap items-end gap-2 text-sm">
         <label>
-          <span className="mb-1 block font-medium text-slate-700">Where it goes</span>
+          <span className="mb-1 block font-medium text-slate-700">Name (where you’ll put it)</span>
           <input className={`${fieldInput} w-44`} maxLength={40} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Counter, Receipt" />
         </label>
         {data.locations.length > 1 && (
@@ -727,6 +743,14 @@ function ReviewQrCodes() {
             </select>
           </label>
         )}
+        <label>
+          <span className="mb-1 block font-medium text-slate-700">Review on</span>
+          <select className={`${fieldInput} w-auto`} value={destination} onChange={(e) => setDestination(e.target.value as QrCode['destination'])}>
+            <option value="google">Google</option>
+            <option value="facebook" disabled={!data.facebookConnected}>Facebook{data.facebookConnected ? '' : ' (connect it first)'}</option>
+            <option value="choose" disabled={!data.facebookConnected}>Let them choose Google or Facebook</option>
+          </select>
+        </label>
         <button className="rounded-md bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700">+ Make a QR code</button>
         {error && <span className="text-red-600">{error}</span>}
       </form>
