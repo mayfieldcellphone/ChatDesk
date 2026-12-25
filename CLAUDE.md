@@ -1,5 +1,9 @@
 # Working on ChatBird
 
+- The rules in `AGENTS.md` apply to every AI tool, Claude included (Khalil also uses Antigravity):
+  never edit or deploy in the live server folder `/opt/chatdesk`, work on your own branch, never
+  change `main` without the owner saying "merge".
+
 - Read `docs/PROGRESS.md` before starting: it says where the project is up to, how things are run,
   and what's next.
 - At the end of a session (or when the owner asks), update `docs/PROGRESS.md`: tick finished

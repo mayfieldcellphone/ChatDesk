@@ -24,6 +24,7 @@ Last updated: 25 Dec 2026
 | ChatBird is down | Calls still ring your mobile (Twilio “Primary handler fails” → TwiML Bin “Ring mobile”). UptimeRobot emails you. Restart: `cd /opt/chatdesk/deploy && docker compose restart app` |
 | Turn the AI receptionist off | Settings → AI phone receptionist → Off (instant) |
 | Start a new Claude session | Say: “Read docs/PROGRESS.md first, then …” |
+| Start an Antigravity task | Open your own copy of the project (not the server) and say: “Follow AGENTS.md. Work on branch antigravity/<task>.” |
 
 ## Accounts (names only, never passwords or keys here)
 
@@ -170,6 +171,7 @@ Add-ons: extra location A$39, 1,000 texts A$90, receptionist minutes A$0.25.
 
 | Date | Decision | Why |
 |---|---|---|
+| 25 Dec 2026 | Rules for every AI tool in AGENTS.md (Antigravity reads GEMINI.md too) | Antigravity edits were found uncommitted on the live server; tools must work on branches and never in /opt/chatdesk |
 | 8 Dec 2026 | After hours: repairs strictly by appointment, owner confirms by callback | No walk-ins or promised times after hours; greeting and confirmation are fixed text, not AI-written |
 | 2 Dec 2026 | Text callers who hang up on the AI (on by default) | Many customers won't talk to an AI; a text keeps them instead of losing them |
 | 18 Nov 2026 | Every AI receptionist call is marked unread and notified | The owner must see what the AI told callers |
