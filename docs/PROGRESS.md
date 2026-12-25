@@ -8,7 +8,7 @@ Last updated: 25 Dec 2026
 
 ## Where things stand
 
-- **ChatBird v1.5** runs Mayfield Phone Repair (Birdeye cancelled). v1.0 = commit `2d023d1`; v1.1 (who's calling, bookings with reminders) merged to `main` on 14 Nov 2026; v1.2 (SEO page) on 16 Nov 2026; v1.3 (AI receptionist fixes) on 18 Nov 2026; v1.4 (hang-up follow-ups, waiting reminders, landlines) on 2 Dec 2026; v1.5 (after-hours appointments) on 8 Dec 2026.
+- **ChatBird v1.6** runs Mayfield Phone Repair (Birdeye cancelled). v1.0 = commit `2d023d1`; v1.1 (who's calling, bookings with reminders) merged to `main` on 14 Nov 2026; v1.2 (SEO page) on 16 Nov 2026; v1.3 (AI receptionist fixes) on 18 Nov 2026; v1.4 (hang-up follow-ups, waiting reminders, landlines) on 2 Dec 2026; v1.5 (after-hours appointments) on 8 Dec 2026; v1.6 (Google/Facebook review QR codes, Google sign-in fix, website check fixes) on 25 Dec 2026.
 - **Branches:** `main` is the tested version Mayfield runs. New work happens on other branches and only reaches `main` when the owner says “merge”.
 - **Live server:** Hostinger VPS, folder `/opt/chatdesk`, address https://chatdesk.31-97-66-240.sslip.io
 - **Mayfield stays on v1.0** while ChatBird is made into a product. Only update it after a new
@@ -59,7 +59,7 @@ Last updated: 25 Dec 2026
   Search Console: use the verified URL-prefix property `https://mayfieldphonerepair.com.au/` (the Domain
   property isn't verified; ChatBird skips it).
 
-## On the work branch, not yet on main (25 Dec 2026)
+## Added in v1.6 (25 Dec 2026, on main)
 
 - **Google sign-in with several shops:** a Google account that manages Mayfield and Superior Phone Fix
   Service no longer fails to connect because one shop is set up in the other ChatBird business; that
@@ -69,7 +69,7 @@ Last updated: 25 Dec 2026
   customer chooses (with counts of which they pick). Printed cards say which.
 - **Website check:** knows the ChatBird number and owner's mobile are correct; AI notes aren't treated
   as rules for the website (it had suggested removing the SMS number and the prices).
-- **Website (repo gemini-website-, branch claude/seo-safe-fixes):** local H1, WhatsApp quote button,
+- **Website (repo gemini-website-, merged to its main 25 Dec 2026, deploys automatically):** local H1, WhatsApp quote button,
   live Google rating and real reviews from ChatBird instead of typed numbers and written testimonials.
 
 ## Added in v1.5 (8 Dec 2026, on main)
