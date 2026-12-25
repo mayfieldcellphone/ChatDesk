@@ -132,6 +132,7 @@ export async function connectGoogleLocations(businessId: string, code: string, r
 
   const { accounts = [] } = await googleFetch<{ accounts?: { name: string }[] }>(tokens.access_token, api('mybusinessaccountmanagement.googleapis.com/v1/accounts'));
   const connected: string[] = [];
+  const skipped: string[] = [];
   for (const account of accounts) {
     let pageToken = '';
     do {
@@ -149,8 +150,11 @@ export async function connectGoogleLocations(businessId: string, code: string, r
         const externalId = `${account.name}/${location.name}`;
         const meta = JSON.stringify({ placeId: location.metadata?.placeId, newReviewUri: location.metadata?.newReviewUri, mapsUri: location.metadata?.mapsUri });
         const existing = get<Connection>("SELECT * FROM connections WHERE provider = 'google' AND external_id = ?", externalId);
+        // One Google account can manage several shops. A location already set up in another ChatBird
+        // business stays there; skip it and connect the rest instead of failing the whole sign-in.
         if (existing && existing.business_id !== businessId) {
-          throw new GoogleError(`${location.title} is already connected to another ChatBird business.`);
+          skipped.push(location.title);
+          continue;
         }
         if (existing) {
           run(
@@ -168,6 +172,10 @@ export async function connectGoogleLocations(businessId: string, code: string, r
       }
       pageToken = page.nextPageToken ?? '';
     } while (pageToken);
+  }
+  if (skipped.length) console.log(`Google: skipped ${skipped.join(', ')} (set up in another ChatBird business)`);
+  if (connected.length === 0 && skipped.length) {
+    throw new GoogleError(`${skipped.join(', ')} ${skipped.length === 1 ? 'is' : 'are'} already set up in another ChatBird business. Switch to that business (top left) to manage ${skipped.length === 1 ? 'it' : 'them'}.`);
   }
   if (connected.length === 0) throw new GoogleError('That Google account doesn’t manage any Business Profile locations. Sign in with the account that owns your profile.');
   return connected;

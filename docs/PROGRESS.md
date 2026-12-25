@@ -4,7 +4,7 @@ The one place to see where ChatBird is up to. Keep it short and current: update 
 every working session (Claude does this when asked, see CLAUDE.md). The printable folder version is
 made from the same information.
 
-Last updated: 8 Dec 2026
+Last updated: 25 Dec 2026
 
 ## Where things stand
 
@@ -58,6 +58,13 @@ Last updated: 8 Dec 2026
 - **Google Cloud is ready** (16 Nov 2026, project ChatDesk): both APIs on, `webmasters.readonly` scope added.
   Search Console: use the verified URL-prefix property `https://mayfieldphonerepair.com.au/` (the Domain
   property isn't verified; ChatBird skips it).
+
+## On the work branch, not yet on main (25 Dec 2026)
+
+- **Google sign-in with several shops:** a Google account that manages Mayfield and Superior Phone Fix
+  Service no longer fails to connect because one shop is set up in the other ChatBird business; that
+  shop is skipped and the rest connect.
+- **Report:** new Follow-ups section (hang-ups and follow-up rate, after-hours requests, reminders).
 
 ## Added in v1.5 (8 Dec 2026, on main)
 
