@@ -106,6 +106,23 @@ for (const b of all('SELECT * FROM businesses ORDER BY created_at')) {
   const busy = hours.map((n, hr) => [hr, n]).filter((x) => x[1]).sort((a, z) => z[1] - a[1]).slice(0, 4);
   if (busy.length) line('  most missed calls at (local hour)', busy.map(([hr, n]) => `${hr}:00 (${n})`).join(', '));
 
+  h('Follow-ups (hang-ups, after hours, waiting reminders)');
+  const tagged = (name) => (has('conversation_tags') ? one('SELECT COUNT(*) n FROM conversation_tags ct JOIN tags t ON t.id = ct.tag_id JOIN conversations v ON v.id = ct.conversation_id WHERE v.business_id = ? AND t.name = ? COLLATE NOCASE AND ct.created_at >= ?', id, name, since).n : 0);
+  const hungUp = ai.filter((c) => c.ai_outcome === 'hung_up');
+  line('Callers who hung up on the AI', `${hungUp.length} (${pct(hungUp.length, ai.length)} of AI calls)`);
+  // Of those, how many were followed up: a reply from you, or the customer got back in touch.
+  let hungUpFollowed = 0;
+  for (const c of hungUp) {
+    const n = one("SELECT COUNT(*) n FROM messages WHERE conversation_id = ? AND created_at > ? AND ((direction = 'out' AND automated = 0) OR (direction = 'in' AND kind IN ('text', 'call')))", c.conversation_id, c.created_at).n;
+    if (n) hungUpFollowed++;
+  }
+  line('  followed up (you replied or they came back)', `${hungUpFollowed} (${pct(hungUpFollowed, hungUp.length)})`);
+  line('Conversations tagged Call back', tagged('Call back'));
+  const ahReq = one("SELECT COUNT(*) n FROM messages m JOIN conversations v ON v.id = m.conversation_id WHERE v.business_id = ? AND m.kind = 'callback' AND m.body LIKE 'After-hours appointment request%' AND m.created_at >= ?", id, since).n;
+  line('After-hours appointment requests', ahReq);
+  line('  conversations tagged after-hours-appointment', tagged('after-hours-appointment'));
+  if (cols('conversations').includes('waiting_nudged_at')) line('Waiting-for-reply reminders sent', one('SELECT COUNT(*) n FROM conversations WHERE business_id = ? AND waiting_nudged_at >= ?', id, since).n);
+
   h('Reviews');
   const rv = one('SELECT COUNT(*) n, AVG(NULLIF(rating, 0)) avg, SUM(reply IS NOT NULL) replied FROM reviews WHERE business_id = ? AND review_created_at >= ?', id, since);
   const allRv = one('SELECT COUNT(*) n, AVG(NULLIF(rating, 0)) avg FROM reviews WHERE business_id = ?', id);
