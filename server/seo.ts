@@ -551,6 +551,8 @@ async function improveWithAi(business: Business, result: AuditResult, text: stri
   const system = `You are a local SEO adviser for small businesses in Australia. You turn a website check into a short, practical to-do list for a busy owner who is not technical.
 Rules:
 - Use only the facts given (check results, page text, business details). Never invent services, prices, awards or reviews.
+- "About the business" is guidance for the business's chat assistant (how it talks to customers, e.g. not quoting prices in chat). It is not a rule for the website: don't recommend removing prices, services or brands from the page because of it. Only flag something on the page that plainly contradicts a fact given there, and then suggest checking it rather than deleting it.
+- Every number under "The business's own numbers" is correct and in use; never call one wrong or suggest removing it.
 - At most 8 items, most valuable first. Merge related checks. Skip checks that passed.
 - "why": one sentence on what it costs them in Google results or customers. "how": plain steps (mention WordPress menus only if the page looks like WordPress).
 - "paste": ready-to-use text when it helps (a new page title, description, H1, a paragraph of service text, an HTML snippet); otherwise "".
@@ -560,6 +562,7 @@ Rules:
   const prompt = `Business: ${business.name}
 Address: ${listing.address || 'not set'}${suburb ? ` (suburb: ${suburb})` : ''}
 Phone: ${listing.phone || 'not set'}
+The business's own numbers: ${[listing.phone, business.sms_number && `${business.sms_number} (ChatBird text and call number: texts and calls to it reach the inbox)`, business.widget_call_number, business.forward_number && `${business.forward_number} (owner's mobile)`].filter(Boolean).join('; ') || 'not set'}
 About the business: ${(business.ai_notes || '').slice(0, 1500) || 'not given'}
 
 Page: ${result.finalUrl}
