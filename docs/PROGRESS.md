@@ -24,7 +24,8 @@ Last updated: 25 Dec 2026
 | ChatBird is down | Calls still ring your mobile (Twilio “Primary handler fails” → TwiML Bin “Ring mobile”). UptimeRobot emails you. Restart: `cd /opt/chatdesk/deploy && docker compose restart app` |
 | Turn the AI receptionist off | Settings → AI phone receptionist → Off (instant) |
 | Start a new Claude session | Say: “Read docs/PROGRESS.md first, then …” |
-| Start an Antigravity task | Open your own copy of the project (not the server) and say: “Follow AGENTS.md. Work on branch antigravity/<task>.” |
+| Start an Antigravity task | Open your own copy of the project (not the server) and say: “Follow AGENTS.md, read docs/HANDOFF.md, work on branch antigravity/<task>.” |
+| Switch AI tools mid-task | Ask the current tool to “write the handoff note and push”, then tell the next one: “Read docs/HANDOFF.md and continue.” |
 
 ## Accounts (names only, never passwords or keys here)
 

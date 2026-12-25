@@ -3,6 +3,8 @@
 - The rules in `AGENTS.md` apply to every AI tool, Claude included (Khalil also uses Antigravity):
   never edit or deploy in the live server folder `/opt/chatdesk`, work on your own branch, never
   change `main` without the owner saying "merge".
+- Read `docs/HANDOFF.md` first (notes from whichever tool worked last) and honour that work; add
+  an entry there before stopping, even mid-task.
 
 - Read `docs/PROGRESS.md` before starting: it says where the project is up to, how things are run,
   and what's next.

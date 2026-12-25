@@ -3,6 +3,22 @@
 These apply to Antigravity, Claude Code and any other assistant. The owner (Khalil) runs a phone
 repair shop on this software: a mistake on the live server reaches real customers.
 
+## Hand over to the next tool (docs/HANDOFF.md)
+
+Khalil switches between tools depending on credit and ease of use, so each tool must pick up where
+the last one stopped.
+
+- **Before starting:** read `docs/HANDOFF.md` (latest entries and open branches) and
+  `docs/PROGRESS.md`. Continue the previous tool's open work instead of starting over.
+- **Honour earlier work:** don't redo, undo or rewrite another tool's changes unless Khalil asks.
+  If something looks wrong, tell Khalil and write it in the handoff entry.
+- **Build on open branches:** if the work you're asked to do continues an open branch, branch from
+  it (or continue on it if Khalil says so), not from `main`.
+- **Save often:** small commits, pushed regularly, so nothing is lost if you stop or run out of
+  credit.
+- **Before stopping (even mid-task):** add an entry to `docs/HANDOFF.md` with the template there,
+  update its open-branches table, commit and push.
+
 ## The live server is off limits
 
 - The Hostinger VPS folder `/opt/chatdesk` runs the live ChatBird for Mayfield Phone Repair. It
